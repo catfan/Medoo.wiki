@@ -1,0 +1,1087 @@
+Get Started
+Using Medoo is extremely easy!
+Requirement
+o	PHP 5.1+, greatly recommend for PHP 5.4+ with PDO support.
+o	Installed database like MySQL, MSSQL, SQLite or more.
+o	Make sure php_pdo_xxx extension is enabled and installed.
+o	A little bit SQL knowledge.
+Tips
+On PHP 5.4+, you can use [] as short array syntax. All Medoo example code are using [] instead of array().
+1.	// On PHP 5.1
+2.	$data = array("foo", "bar");
+3.	 
+4.	// On PHP 5.4+
+5.	$data = ["foo", "bar"];
+Php_pdo Extension List
+o	MySQL, MariaDB -> php_pdo_mysql
+o	MSSQL (Windows) -> php_pdo_sqlsrv
+o	MSSQL (Liunx/UNIX) -> php_pdo_dblib
+o	Oracle -> php_pdo_oci
+o	SQLite -> php_pdo_sqlite
+o	PostgreSQL -> php_pdo_pgsql
+o	Sybase -> php_pdo_dblib
+PHP PDO Driver Installation
+Medoo is requiring PHP with PDO supported. If you didn't install before, follow this step.
+1.	// Open php.ini and remove the ';' for the database extension you want to install.
+2.	 
+3.	// From
+4.	;extension=php_pdo_mysql.dll
+5.	 
+6.	// To
+7.	extension=php_pdo_mysql.dll
+8.	 
+9.	// Save it, and restart PHP or Apache server.
+10.	 
+11.	// If PDO is installed successfully, you can find it on phpinfo().
+Or install via terminal. The PDO_XXX extension will be enabled and configured automatically.
+$ sudo apt-get install php5-mysql
+Composer Installation
+If you know about composer, it is easy to install and manage the version dependence. Just use this command to add Medoo to composer.json. Or you can edit it depend on your requirement.
+$ composer require catfan/Medoo
+And update the composer
+$ composer update
+Download Installation
+The most simple way. Just download medoo.php and put it into the right directory and then require, and now you are ready!
+1.	require  'medoo.php';
+Configuration
+There are three ways to configure medoo and start a database connection.
+1.	// If you installed via composer, just use this code to requrie autoloader on the top of your projects.
+2.	require 'vendor/autoload.php';
+3.	 
+4.	// Or if you just download the medoo.php into directory, require it with the correct path.
+5.	require  'medoo.php';
+6.	 
+7.	$database = new medoo([
+8.		// required
+9.		'database_type' => 'mysql',
+10.		'database_name' => 'name',
+11.		'server' => 'localhost',
+12.		'username' => 'your_username',
+13.		'password' => 'your_password',
+14.		'charset' => 'utf8',
+15.	 
+16.		// [optional]
+17.		'port' => 3306,
+18.	 
+19.		// [optional] Table prefix
+20.		'prefix' => 'PREFIX_',
+21.	 
+22.		// [optional] driver_option for connection, read more from http://www.php.net/manual/en/pdo.setattribute.php
+23.		'option' => [
+24.			PDO::ATTR_CASE => PDO::CASE_NATURAL
+25.		]
+26.	]);
+27.	 
+28.	$database->insert("account", [
+29.		"user_name" => "foo",
+30.		"email" => "foo@bar.com"
+31.	]);
+For MSSQL
+If you want to use MSSQL with Medoo under PHP platform, you need to install pdo_sqlsrv PHP extension for Windows or pdo_dblib for Liunx/UNIX. pdo_mssql extension is deprecated and will be removed from PHP.
+For SQLite
+1.	$database = new medoo([
+2.		'database_type' => 'sqlite',
+3.		'database_file' => 'my/database/path/database.db'
+4.	]);
+5.	 
+6.	$database->insert("account", [
+7.		"user_name" => "foo",
+8.		"email" => "foo@bar.com"
+9.	]);
+WHERE Syntax
+Some of Medoo functions are required $where argument to filter record like SQL WHERE clause which is powerful but with a lot of complex syntax, logical relativity, and potential security problem about SQL injection. But Medoo provided a powerful and extremely easy way to build WHERE query clause and prevent injection.
+Basic Condition
+The basic condition is simple enough to understand. You can use additional symbol to get advanced filter range for number.
+1.	$database->select("account", "user_name", [
+2.		"email" => "foo@bar.com"
+3.	]);
+4.	// WHERE email = 'foo@bar.com'
+5.	 
+6.	$database->select("account", "user_name", [
+7.		"user_id" => 200
+8.	]);
+9.	// WHERE user_id = 200
+10.	 
+11.	$database->select("account", "user_name", [
+12.		"user_id[>]" => 200
+13.	]);
+14.	// WHERE user_id > 200
+15.	 
+16.	$database->select("account", "user_name", [
+17.		"user_id[>=]" => 200
+18.	]);
+19.	// WHERE user_id >= 200
+20.	 
+21.	$database->select("account", "user_name", [
+22.		"user_id[!]" => 200
+23.	]);
+24.	// WHERE user_id != 200
+25.	 
+26.	$database->select("account", "user_name", [
+27.		"age[<>]" => [200, 500]
+28.	]);
+29.	// WHERE age BETWEEN 200 AND 500
+30.	 
+31.	$database->select("account", "user_name", [
+32.		"age[><]" => [200, 500]
+33.	]);
+34.	// WHERE age NOT BETWEEN 200 AND 500
+35.	 
+36.	// [><] and [<>] is also available for datetime
+37.	$database->select("account", "user_name", [
+38.		"birthday[><]" => [date("Y-m-d", mktime(0, 0, 0, 1, 1, 2015)), date("Y-m-d")]
+39.	]);
+40.	//WHERE "create_date" BETWEEN '2015-01-01' AND '2015-05-01' (now)
+41.	 
+42.	// You can use not only single string or number value, but also array
+43.	$database->select("account", "user_name", [
+44.		"OR" => [
+45.			"user_id" => [2, 123, 234, 54],
+46.			"email" => ["foo@bar.com", "cat@dog.com", "admin@medoo.in"]
+47.		]
+48.	]);
+49.	// WHERE
+50.	// user_id IN (2,123,234,54) OR
+51.	// email IN ('foo@bar.com','cat@dog.com','admin@medoo.in')
+52.	 
+53.	// [Negative condition]
+54.	$database->select("account", "user_name", [
+55.		"AND" => [
+56.			"user_name[!]" => "foo",
+57.			"user_id[!]" => 1024,
+58.			"email[!]" => ["foo@bar.com", "cat@dog.com", "admin@medoo.in"],
+59.			"city[!]" => null,
+60.			"promoted[!]" => true
+61.		]
+62.	]);
+63.	// WHERE
+64.	// `user_name` != 'foo' AND
+65.	// `user_id` != 1024 AND
+66.	// `email` NOT IN ('foo@bar.com','cat@dog.com','admin@medoo.in') AND
+67.	// `city` IS NOT NULL
+68.	// `promoted` != 1
+69.	 
+70.	// Or fetched from select() or get() function
+71.	$database->select("account", "user_name", [
+72.		"user_id" => $database->select("post", "user_id", ["comments[>]" => 40])
+73.	]);
+74.	// WHERE user_id IN (2, 51, 321, 3431)
+Relativity Condition
+The relativity condition can describe complex relationship between data and data. You can use AND and OR to build complex relativity condition query.
+1.	// [Basic]
+2.	$database->select("account", "user_name", [
+3.		"AND" => [
+4.			"user_id[>]" => 200,
+5.			"age[<>]" => [18, 25],
+6.			"gender" => "female"
+7.		]
+8.	]);
+9.	// WHERE user_id > 200 AND age BETWEEN 18 AND 25 AND gender = 'female'
+10.	 
+11.	$database->select("account", "user_name", [
+12.		"OR" => [
+13.			"user_id[>]" => 200,
+14.			"age[<>]" => [18, 25],
+15.			"gender" => "female"
+16.		]
+17.	]);
+18.	// WHERE user_id > 200 OR age BETWEEN 18 AND 25 OR gender = 'female'
+19.	 
+20.	// [Compound]
+21.	$database->has("account", [
+22.		"AND" => [
+23.			"OR" => [
+24.				"user_name" => "foo",
+25.				"email" => "foo@bar.com"
+26.			],
+27.			"password" => "12345"
+28.		]
+29.	]);
+30.	// WHERE (user_name = 'foo' OR email = 'foo@bar.com') AND password = '12345'
+31.	 
+32.	// [IMPORTANT]
+33.	// Because Medoo is using array data construction to describe relativity condition,
+34.	// array with duplicated key will be overwritten.
+35.	//
+36.	// This will be error:
+37.	$database->select("account", '*', [
+38.		"AND" => [
+39.			"OR" => [
+40.				"user_name" => "foo",
+41.				"email" => "foo@bar.com"
+42.			],
+43.			"OR" => [
+44.				"user_name" => "bar",
+45.				"email" => "bar@foo.com"
+46.			]
+47.		]
+48.	]);
+49.	// [X] SELECT * FROM "account" WHERE ("user_name" = 'bar' OR "email" = 'bar@foo.com')
+50.	 
+51.	// To correct that, just assign a comment for each AND and OR key name. The comment content can be everything.
+52.	$database->select("account", '*', [
+53.		"AND #Actually, this comment feature can be used on every AND and OR relativity condition" => [
+54.			"OR #the first condition" => [
+55.				"user_name" => "foo",
+56.				"email" => "foo@bar.com"
+57.			],
+58.			"OR #the second condition" => [
+59.				"user_name" => "bar",
+60.				"email" => "bar@foo.com"
+61.			]
+62.		]
+63.	]);
+64.	// SELECT * FROM "account"
+65.	// WHERE (
+66.	// 	(
+67.	// 		"user_name" = 'foo' OR "email" = 'foo@bar.com'
+68.	// 	)
+69.	// 	AND
+70.	// 	(
+71.	// 		"user_name" = 'bar' OR "email" = 'bar@foo.com'
+72.	// 	)
+73.	// )
+LIKE Condition
+LIKE condition can be use it like basic condition or relativity condition with just adding [~] syntax now.
+1.	// By default, the keyword will be quoted with % front and end to match the whole word.
+2.	$database->select("person", "id", [
+3.		"city[~]" => "lon"
+4.	]);
+5.	 
+6.	WHERE "city" LIKE '%lon%'
+7.	 
+8.	// Array support
+9.	$database->select("person", "id", [
+10.		"city[~]" => ["lon", "foo", "bar"]
+11.	]);
+12.	 
+13.	WHERE "city" LIKE '%lon%' OR "city" LIKE '%foo%' OR "city" LIKE '%bar%'
+14.	 
+15.	// Negative condition [!~]
+16.	$database->select("person", "id", [
+17.		"city[!~]" => "lon"
+18.	]);
+19.	 
+20.	WHERE "city" NOT LIKE '%lon%'
+21.	 
+22.	// SQL LIKE Wildcard
+23.	// You can use SQL wildcard to match more complex situation
+24.	$database->select("person", "id", [
+25.		"city[~]" => "%stan" // Kazakhstan,  Uzbekistan, Türkmenistan
+26.	]);
+27.	 
+28.	$database->select("person", "id", [
+29.		"city[~]" => "Londo_" // London, Londox, Londos...
+30.	]);
+31.	 
+32.	$database->select("person", "id", [
+33.		"name[~]" => "[BCR]at" // Bat, Cat, Rat
+34.	]);
+35.	 
+36.	$database->select("person", "id", [
+37.		"name[~]" => "[!BCR]at" // Eat, Fat, Hat...
+38.	]);
+Order Condition (Updated Since V1.1)
+1.	$database->select("account", "user_id", [
+2.	 
+3.		// Single condition
+4.		"ORDER" => "user_id",
+5.	 
+6.		// Multiple condition
+7.		"ORDER" => [
+8.			// Order by column with sorting by customized order.
+9.			"user_id" => [43, 12, 57, 98, 144, 1],
+10.	 
+11.			// Order by column
+12.			"register_date",
+13.	 
+14.			// Order by column with descending sorting
+15.			"profile_id" => "DESC",
+16.	 
+17.			// Order by column with ascending sorting
+18.			"date" => "ASC"
+19.		]
+20.	]);
+Full Text Searching
+1.	// [MATCH]
+2.	$database->select("post_table", "post_id", [
+3.		"MATCH" => [
+4.			"columns" => ["content", "title"],
+5.			"keyword" => "foo"
+6.		]
+7.	]);
+8.	// WHERE MATCH (content, title) AGAINST ('foo')
+Using SQL Functions
+In some of special case, you may need to use SQL functions to process data. Just assign # in front of the column name, then the value will not be quoted.
+1.	$data = $database->select('account', [
+2.		'user_id',
+3.		'user_name'
+4.	], [
+5.		'#datetime' => 'NOW()'
+6.	]);
+7.	 
+8.	// SELECT "user_id","user_name"
+9.	// FROM "account"
+10.	// WHERE "datetime" = NOW()
+11.	 
+12.	// [IMPORTANT] Keep in mind that, the value will not be quoted should be matched as XXX() uppercase.
+13.	// The following sample will be failed.
+14.	$database->select('account', [
+15.		'user_id',
+16.		'user_name'
+17.	], [
+18.	    '#datetime2' => 'now()',
+19.	 
+20.	    'datetime3' => 'NOW()',
+21.	 
+22.	    '#datetime4' => 'NOW'
+23.	]);
+Additional Condition
+1.	$database->select("account", "user_id", [
+2.		"GROUP" => "type",
+3.	 
+4.		// Must have to use it with GROUP together
+5.		"HAVING" => [
+6.			"user_id[>]" => 500
+7.		],
+8.	 
+9.		// LIMIT => 20
+10.		"LIMIT" => [20, 100]
+11.	]);
+12.	//	SELECT user_id FROM account
+13.	//	GROUP BY type
+14.	//	HAVING user_id > 500
+15.	//	LIMIT 20,100
+
+Query
+Select
+Select data from database
+select($table, $columns, $where)
+•	table [string]
+The table name.
+•	columns [string/array]
+The target columns of data will be fetched.
+•	where (optional) [array]
+The WHERE clause to filter records.
+select($table, $join, $columns, $where)
+•	table [string]
+The table name.
+•	join [array]
+Table relativity for table joining. Ignore it if no table joining required.
+•	columns [string/array]
+The target columns of data will be fetched.
+•	where (optional) [array]
+The WHERE clause to filter records.
+Return: [array]
+You can use "*" as columns parameter to fetch all columns, but to increase the performance, providing the target columns is much better.
+1.	$datas = $database->select("account", [
+2.		"user_name",
+3.		"email"
+4.	], [
+5.		"user_id[>]" => 100
+6.	]);
+7.	 
+8.	// $datas = array(
+9.	// 	[0] => array(
+10.	// 		"user_name" => "foo",
+11.	// 		"email" => "foo@bar.com"
+12.	// 	),
+13.	// 	[1] => array(
+14.	// 		"user_name" => "cat",
+15.	// 		"email" => "cat@dog.com"
+16.	// 	)
+17.	// )
+18.	 
+19.	foreach($datas as $data)
+20.	{
+21.		echo "user_name:" . $data["user_name"] . " - email:" . $data["email"] . "<br/>";
+22.	}
+23.	 
+24.	// Select all columns
+25.	$datas = $database->select("account", "*");
+26.	 
+27.	// Select a column
+28.	$datas = $database->select("account", "user_name");
+29.	 
+30.	// $datas = array(
+31.	// 	[0] => "foo",
+32.	// 	[1] => "cat"
+33.	// )
+Table Joining
+SQL JOIN clause can combine rows together between two table. Medoo provide simple syntax for JOIN clause.
+1.	// [>] == LEFT JOIN
+2.	// [<] == RIGH JOIN
+3.	// [<>] == FULL JOIN
+4.	// [><] == INNER JOIN
+5.	 
+6.	$database->select("post", [
+7.		// Here is the table relativity argument that tells the relativity between the table you want to join.
+8.	 
+9.		// The row author_id from table post is equal the row user_id from table account
+10.		"[>]account" => ["author_id" => "user_id"],
+11.	 
+12.		// The row user_id from table post is equal the row user_id from table album.
+13.		// This is a shortcut to declare the relativity if the row name are the same in both table.
+14.		"[>]album" => "user_id",
+15.	 
+16.		// [post.user_id is equal photo.user_id and post.avatar_id is equal photo.avatar_id]
+17.		// Like above, there are two row or more are the same in both table.
+18.		"[>]photo" => ["user_id", "avatar_id"],
+19.	 
+20.		// If you want to join the same table with different value,
+21.		// you have to assign the table with alias.
+22.		"[>]account (replyer)" => ["replyer_id" => "user_id"],
+23.	 
+24.		// You can refer the previous joined table by adding the table name before the column.
+25.		"[>]account" => ["author_id" => "user_id"],
+26.		"[>]album" => ["account.user_id" => "user_id"],
+27.	 
+28.		// Multiple condition
+29.		"[>]account" => [
+30.			"author_id" => "user_id",
+31.			"album.user_id" => "user_id"
+32.		]
+33.	], [
+34.		"post.post_id",
+35.		"post.title",
+36.		"account.user_id",
+37.		"account.city",
+38.		"replyer.user_id",
+39.		"replyer.city"
+40.	], [
+41.		"post.user_id" => 100,
+42.		"ORDER" => "post.post_id DESC",
+43.		"LIMIT" => 50
+44.	]);
+45.	 
+46.	// SELECT
+47.	// 	`post`.`post_id`,
+48.	// 	`post`.`title`,
+49.	// 	`account`.`city`
+50.	// FROM `post`
+51.	// LEFT JOIN `account` ON `post`.`author_id` = `account`.`user_id`
+52.	// LEFT JOIN `album` USING (`user_id`)
+53.	// LEFT JOIN `photo` USING (`user_id`, `avatar_id`)
+54.	// WHERE
+55.	// 	`post`.`user_id` = 100
+56.	// ORDER BY `post`.`post_id` DESC
+57.	// LIMIT 50
+Data Mapping
+Customize output data construction - The key name for wrapping data has no relation with columns itself and it is multidimensional.
+1.	$data = $database->select("post", [
+2.		"[>]account" => ["user_id"]
+3.	], [
+4.		"post.post_id",
+5.		"post.content",
+6.	 
+7.		"userData" => [
+8.			"account.user_id",
+9.			"account.email",
+10.	 
+11.			"meta" => [
+12.				"account.location",
+13.				"account.gender"
+14.			]
+15.		]
+16.	], [
+17.		"LIMIT" => [0, 2]
+18.	]);
+19.	 
+20.	echo json_encode($data);
+21.	 
+22.	// Outputed data
+23.	[
+24.		{
+25.			post_id: "1",
+26.			content: "Hello world!",
+27.			userData: {
+28.				user_id: "1",
+29.				email: "foo@example.com",
+30.				meta: {
+31.					location: "New York",
+32.					gender: "male"
+33.				}
+34.			}
+35.		},
+36.		{
+37.			post_id: "2",
+38.			content: "Hey everyone",
+39.			userData: {
+40.				user_id: "2",
+41.				email: "bar@example.com",
+42.				meta: {
+43.					location: "London",
+44.					gender: "female"
+45.				}
+46.			}
+47.		}
+48.	]
+Alias
+You can use alias as a new column or table name instead of original one. This is useful for table joining to prevent name conflict.
+1.	$data = $database->select("account", [
+2.		"user_id",
+3.		"nickname(my_nickname)"
+4.	], [
+5.		"LIMIT" => 20
+6.	]);
+7.	 
+8.	// $data = array(
+9.	// 	[0] => array(
+10.	// 		"user_id" => "1",
+11.	// 		"my_nickname" => "foo"
+12.	// 	),
+13.	// 	[1] => array(
+14.	// 		"user_id" => "2",
+15.	// 		"my_nickname" => "bar"
+16.	// 	)
+17.	// )
+18.	 
+19.	$data = $database->select("post (content)", [
+20.		"[>]account (user)" => "user_id",
+21.	], [
+22.		"content.user_id (author_id)",
+23.		"user.user_id"
+24.	], [
+25.		"LIMIT" => 20
+26.	]);
+27.	 
+28.	// SELECT
+29.	// 	"content"."user_id" AS author_id,
+30.	// 	"user"."user_id"
+31.	// FROM
+32.	// 	"post" AS "content"
+33.	// LEFT JOIN "account" AS "user" USING ("user_id")
+34.	// LIMIT 2
+35.	 
+36.	// $data = array(
+37.	// 	[0] => array(
+38.	// 		"author_id" => "1",
+39.	// 		"user_id" => "321"
+40.	// 	),
+41.	// 	[1] => array(
+42.	// 		"author_id" => "2",
+43.	// 		"user_id" => "322"
+44.	// 	)
+45.	// )
+Insert
+Insert new records in table
+insert($table, $data)
+•	table [string]
+The table name.
+•	data [array]
+The data that will be inserted into table.
+Return: [number] The last insert id
+1.	$last_user_id = $database->insert("account", [
+2.		"user_name" => "foo",
+3.		"email" => "foo@bar.com",
+4.		"age" => 25
+5.	]);
+Array Serialization
+By default, the array data will be serialized by serialize() before insertion, but you can assign it as JSON to be serialized by json_encode().
+1.	$last_user_id = $database->insert("account", [
+2.		"user_name" => "foo",
+3.		"email" => "foo@bar.com",
+4.		"age" => 25,
+5.		"lang" => ["en", "fr", "jp", "cn"] // => 'a:4:{i:0;s:2:"en";i:1;s:2:"fr";i:2;s:2:"jp";i:3;s:2:"cn";}'
+6.	]);
+7.	 
+8.	$last_user_id = $database->insert("account", [
+9.		"user_name" => "foo",
+10.		"email" => "foo@bar.com",
+11.		"age" => 25,
+12.		"(JSON) lang" => ["en", "fr", "jp", "cn"] // => '["en","fr","jp","cn"]'
+13.	]);
+Multi-Insertion
+You can also insert data multiply.
+1.	$last_user_id = $database->insert("account", [
+2.		[
+3.			"user_name" => "foo",
+4.			"email" => "foo@bar.com",
+5.			"age" => 25,
+6.			"city" => "New York",
+7.			"(JSON) lang" => ["en", "fr", "jp", "cn"]
+8.		],
+9.		[
+10.			"user_name" => "bar",
+11.			"email" => "bar@foo.com",
+12.			"age" => 14,
+13.			"city" => "Hong Kong",
+14.			"(JSON) lang" => ["en", "jp", "cn"]
+15.		]
+16.	]);
+Using SQL Functions
+In some of special case, you may need to use SQL functions to process data. Just assign # in front of the column name, then the value will not be quoted.
+1.	$last_user_id = $database->insert("account", [
+2.		"user_name" => "bar",
+3.		"#uid" => "UUID()"
+4.	]);
+Update
+Modify data in table
+update($table, $data, $where)
+•	table [string]
+The table name.
+•	data [array]
+The data that will be modified.
+•	where (optional) [array]
+The WHERE clause to filter records.
+Return: [number] The number of rows affected.
+Like insert(), you can modify array data without serialization, and you can use [+], [-], [*] and [/]for mathematical operation.
+1.	$database->update("account", [
+2.		"type" => "user",
+3.	 
+4.		// All age plus one
+5.		"age[+]" => 1,
+6.	 
+7.		// All level subtract 5
+8.		"level[-]" => 5,
+9.	 
+10.		// All score multiplied by 2
+11.		"score[*]" => 2,
+12.	 
+13.		// Like insert, you can assign the serialization
+14.		"lang" => ["en", "fr", "jp", "cn", "de"],
+15.	 
+16.		"(JSON) fav_lang" => ["en", "fr", "jp", "cn", "de"],
+17.	 
+18.		// You can also assign # for using SQL functions
+19.		"#uid" => "UUID()"
+20.	], [
+21.		"user_id[<]" => 1000
+22.	]);
+Delete
+Delete data from table
+delete($table, $where)
+•	table [string]
+The table name.
+•	where [array]
+The WHERE clause to filter records.
+Return: [number] The number of rows affected.
+Most dangerous function, consider deeply before query.
+1.	$database->delete("account", [
+2.		"AND" => [
+3.			"type" => "business",
+4.			"age[<]" => 18
+5.		]
+6.	]);
+Replace
+Replace old data into new one
+replace($table, $column, $search, $replace, $where)
+•	table [string]
+The table name.
+•	columns [string/array]
+The target columns of data will be replaced.
+•	search [string]
+The value being searched for.
+•	replace [string]
+The replacement value that replaces found search values.
+•	where (optional) [array]
+The WHERE clause to filter records.
+replace($table, $column, $replacement, $where)
+•	table [String]
+The table name.
+•	columns [string/array]
+The target columns of data will be replaced.
+•	replacement [array]
+The replacement array value that contained search value as key and replace string as value.
+•	where (optional) [array]
+The WHERE clause to filter records.
+replace($table, $columns, $where)
+•	table [string]
+The table name.
+•	columns [array]
+The target columns of data will be replaced.
+•	where (optional) [array]
+The WHERE clause to filter records.
+Return: [number] The number of rows affected.
+1.	$database->replace("account", "type", "user", "new_user", [
+2.		"user_id[>]" => 1000
+3.	]);
+4.	 
+5.	$database->replace("account", "type", [
+6.		"user" => "new_user",
+7.		"business" => "new_business"
+8.	], [
+9.		"user_id[>]" => 1000
+10.	]);
+11.	 
+12.	$database->replace("account", [
+13.		"type" => [
+14.			"user" => "new_user",
+15.			"business" => "new_business"
+16.		],
+17.		"group" => [
+18.			"groupA" => "groupB"
+19.		]
+20.	], [
+21.		"user_id[>]" => 1000
+22.	]);
+Get
+Get only one record from table
+get($table, $columns, $where)
+•	table [string]
+The table name.
+•	columns [string/array]
+The target columns of data will be fetch.
+•	where (optional) [array]
+The WHERE clause to filter records.
+Return: [string/array] Return the data of the column.
+This function get only one record.
+1.	$email = $database->get("account", "email", [
+2.		"user_id" => 1234
+3.	]);
+4.	 
+5.	// $email = "foo@bar.com"
+6.	 
+7.	$profile = $database->get("account", [
+8.		"email",
+9.		"gender",
+10.		"location"
+11.	], [
+12.		"user_id" => 1234
+13.	]);
+14.	 
+15.	// $profile = array(
+16.	// 	"email" => "foo@bar.com",
+17.	// 	"gender" => "female",
+18.	// 	"location" => "earth"
+
+Has
+Determine whether the target data existed
+has($table, $where)
+•	table [string]
+The table name.
+•	where [array]
+The WHERE clause to filter records.
+has($table, $join, $where)
+•	table [string]
+The table name.
+•	join [array]
+Table relativity for table joining.
+•	where [array]
+The WHERE clause to filter records.
+Return: [boolean] True of False if the target data has been founded.
+The Where argument is required. This function is the best to verify data of password.
+1.	if ($database->has("account", [
+2.		"AND" => [
+3.			"OR" => [
+4.				"user_name" => "foo",
+5.				"email" => "foo"
+6.			],
+7.			"password" => "12345"
+8.		]
+9.	]))
+10.	{
+11.		echo "Password is correct.";
+12.	}
+13.	else
+14.	{
+15.		echo "Password error.";
+
+Count
+Counts the number of rows
+count($table, $where)
+•	table [string]
+The table name.
+•	where (optional) [array]
+The WHERE clause to filter records.
+count($table, $join, $column, $where)
+•	table [string]
+The table name.
+•	join [array]
+Table relativity for table joining.
+•	column [string]
+The target column will be counted.
+•	where (optional) [array]
+The WHERE clause to filter records.
+Return: [number] The number of rows.
+The type of returned data is number.
+1.	$count = $database->count("account", [
+2.		"gender" => "female"
+3.	]);
+4.	 
+5.	echo "We have " . $count . " female users
+Max
+Get the maximum value for the column
+max($table, $column, $where)
+•	table [string]
+The table name.
+•	column [string]
+The target column will be calculated.
+•	where (optional) [array]
+The WHERE clause to filter records.
+max($table, $join, $column, $where)
+•	table [string]
+The table name.
+•	join [array]
+Table relativity for table joining.
+•	column [string]
+The target column will be calculated.
+•	where (optional) [array]
+The WHERE clause to filter records.
+Return: [number] The maximum number of the column.
+1.	$max = $database->max("account", "age", [
+2.		"gender" => "female"
+3.	]);
+4.	 
+
+Min
+Get the minimum value for the column
+min($table, $column, $where)
+•	table [string]
+The table name.
+•	column [string]
+The target column will be calculated.
+•	where (optional) [array]
+The WHERE clause to filter records.
+min($table, $join, $column, $where)
+•	table [string]
+The table name.
+•	join [array]
+Table relativity for table joining.
+•	column [string]
+The target column will be calculated.
+•	where (optional) [array]
+The WHERE clause to filter records.
+Return: [number] The minimum number of the column.
+1.	$min = $database->min("account", "age", [
+2.		"gender" => "male"
+3.	]);
+4.	 
+
+Avg
+Get the average value for the column
+avg($table, $column, $where)
+•	table [string]
+The table name.
+•	column [string]
+The target column will be calculated.
+•	where (optional) [array]
+The WHERE clause to filter records.
+avg($table, $join, $column, $where)
+•	table [string]
+The table name.
+•	join [array]
+Table relativity for table joining.
+•	column [string]
+The target column will be calculated.
+•	where (optional) [array]
+The WHERE clause to filter records.
+Return: [number] The average number of the column.
+1.	$average = $database->avg("account", "age", [
+2.		"gender" => "male"
+3.	]);
+4.	 
+5.	echo "The average age of male user is " . $average;
+Sum
+Get the total value for the column
+sum($table, $column, $where)
+•	table [string]
+The table name.
+•	column [string]
+The target column will be calculated.
+•	where (optional) [array]
+The WHERE clause to filter records.
+sum($table, $join, $column, $where)
+•	table [string]
+The table name.
+•	join [array]
+Table relativity for table joining.
+•	column [string]
+The target column will be calculated.
+•	where (optional) [array]
+The WHERE clause to filter records.
+Return: [number] The total number of the column.
+1.	$total = $database->sum("account", "money");
+2.	 
+3.	echo "We have $" . $total;
+Transaction
+Action
+Start a transaction
+action( $callback )
+•	$callback [function]
+The transaction wrap for executing queries.
+Return: void
+Not every database or database engine supports transactions. You have to check before using it. All queries will be automatically committed inside the transaction wrap. You can also return false value to rollback the transactions.
+1.	$database->action(function($database) {
+2.		$database->insert("account", [
+3.			"name" => "foo",
+4.			"email" => "bar@abc.com"
+5.		]);
+6.	 
+7.		$database->delete("account", [
+8.			"user_id" => 2312
+9.		]);
+10.	 
+11.		// If you want to  find something wrong, just return false to rollback the whole transaction.
+12.		if ($database->has("post", ["user_id" => 2312]))
+13.		{
+14.			return false;
+15.		}
+16.	});
+Advanced
+Query
+Insert new records in a table
+query($query)
+•	query [string]
+The SQL query.
+Return: [object] The PDOStatement object.
+This function is for special and customized SQL query that used for complex query. With each data that will be inserted, please use quote function to prevent SQL injection.
+1.	$database->query("CREATE TABLE table (
+2.		c1 INT STORAGE DISK,
+3.		c2 INT STORAGE MEMORY
+4.	) ENGINE NDB;");
+5.	 
+6.	$data = $database->query("SELECT email FROM account")->fetchAll();
+7.	print_r($data);
+Quote
+Quotes the string for query
+quote($string)
+•	$string [string]
+The target string.
+Return: [string]
+Quote() places quotes around the input string and escapes special characters within the input string.
+1.	$data = "Medoo";
+2.	 
+3.	echo "We love " . $data; // We love Medoo
+4.	 
+5.	echo "We love " . $database->quote($data); // We love 'Medoo'
+
+PDO Object
+Medoo is based on PDO object. You can access the PDO object directly via using $database->pdo, so that you can use all PDO functions if you needed, like prepare, transaction, rollBack or more. 
+
+For more information about PDO class, read more about from: http://php.net/manual/en/class.pdo.php.
+Transaction
+1.	$database->pdo->beginTransaction();
+2.	 
+3.	$database->insert("account", [
+4.		"user_name" => "foo",
+5.		"email" => "foo@bar.com",
+6.		"age" => 25
+7.	]);
+8.	 
+9.	/* Commit the changes */
+10.	$database->pdo->commit();
+11.	 
+12.	/* Recognize mistake and roll back changes */
+13.	$database->pdo->rollBack();
+Prepare
+Sometime, if Medoo cannot process complex SQL query, you can use it like a PDO wrapper with PDO internal functions to process the query in case of SQL injection.
+1.	$calories = 150;
+2.	$colour = 'red';
+3.	 
+4.	$sth = $database->pdo->prepare('SELECT name, colour, calories
+5.		FROM fruit
+6.		WHERE calories < :calories AND colour = :colour');
+7.	 
+8.	$sth->bindParam(':calories', $calories, PDO::PARAM_INT);
+9.	$sth->bindParam(':colour', $colour, PDO::PARAM_STR, 12);
+10.	 
+11.	$sth->execute();
+
+Debug
+Output the generated SQL without execute it.
+debug()
+Return: Medoo object with debug mode enabled
+This feature will output the generated SQL query automatically without using echo or other function. Please keep removed it when you finish debugging. And check the following code will be executed normally if this query do not be executed.
+1.	$database->debug()->select("bccount", [
+2.		"user_name",
+3.		"email"
+4.	], [
+5.		"user_id[<]" => 20
+6.	]);
+7.	 
+8.	// Will output:
+9.	// SELECT "user_name","email" FROM "bccount" WHERE "user_id" < 20
+10.	 
+11.	// [Multiple situation]
+12.	// Output nothing
+13.	$database->insert("account", [
+14.		"user_name" => "foo",
+15.		"email" => "foo@bar.com"
+16.	]);
+17.	 
+18.	// Will output the generated query
+19.	$post_id = $database->debug()->get("post", "post_id", ["user_name" => "foo"]);
+20.	 
+21.	// Be careful, this query will be executed.
+22.	$database->update("account", [
+23.		"level[+]" => 5,
+24.		"post" => $post_id
+25.	], [
+26.		"user_name" => "foo"
+27.	]);
+Error
+Return error information associated with the last operation.
+error()
+Return: [array] an array of error information about the last operation performed
+The return value is array.
+1.	$database->select("bccount", [
+2.		"user_name",
+3.		"email"
+4.	], [
+5.		"user_id[<]" => 20
+6.	]);
+7.	 
+8.	var_dump($database->error());
+9.	 
+10.	// array(3) { [0]=> string(5) "42S02" [1]=> int(1146) [2]=> string(36) "Table 'my_database.bccount' doesn't exist" }
+Log
+Return the all executed queries.
+log()
+Return: [array] an array with all executed queries
+You can use this function to check out the performed SQL queries for debug.
+1.	$database->select("account", [
+2.		"user_name",
+3.		"email"
+4.	], [
+5.		"user_id[<]" => 20
+6.	]);
+7.	 
+8.	$database->insert("account", [
+9.		"user_name" => "foo",
+10.		"email" => "foo@bar.com"
+11.	]);
+12.	 
+13.	var_dump( $database->log() );
+14.	// array(2) {
+15.	//	[0]=> string(62) "SELECT "user_name","email" FROM "account" WHERE "user_id" < 20"
+16.	//	[1]=> string(74) "INSERT INTO "account" ("user_name", "email") VALUES ('foo', 'foo@bar.com')"
+17.	// }
+Last_query
+Return the last query performed.
+last_query()
+Return: [string]
+Like log(), but just return the last query.
+1.	$database->select("account", [
+2.		"user_name",
+3.		"email"
+4.	], [
+5.		"user_id[<]" => 20
+6.	]);
+ Info
+Get the information of database.
+info()
+Return: [string]
+It returned a lot of useful information of database.
+1.	print_r($database->info());
+2.	 
+3.	/*
+4.	Array
+5.	(
+6.		[server] => Uptime: 5074  Threads: 1  Questions: 15  Slow queries: 0  Opens: 67  Flush tables: 1
+7.			Open tables: 60  Queries per second avg: 0.002
+8.		[client] => mysqlnd 5.0.10 - 20111026 - $Id: e707c415db32080b3752b232487a435ee0372157 $
+9.		[driver] => mysql
+10.		[version] => 5.6.10
+11.		[connection] => localhost via TCP/IP
+12.	)
+13.	*/
+7.	
+8.	$database->insert("account", [
+9.		"user_name" => "foo",
+10.		"email" => "foo@bar.com"
+11.	]);
+12.	 
+13.	echo $database->last_query();
+14.	// INSERT INTO "account" ("user_name", "email") VALUES ('foo', 'foo@bar.com')
+
